@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structura</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%236d5dfc'/%3E%3Crect x='6' y='8' width='12' height='9' rx='3' fill='none' stroke='white' stroke-width='1.8'/%3E%3Ccircle cx='10' cy='12.5' r='1.2' fill='white'/%3E%3Ccircle cx='14' cy='12.5' r='1.2' fill='white'/%3E%3C/svg%3E">
+<style>
+:root {
+  --accent: #6d5dfc; --accent-2: #8b7bff; --accent-soft: rgba(109,93,252,.12);
+  --bg: #f3f3f5; --panel: #ffffff; --card: #ffffff; --card-2: #f3f3f6; --line: #e6e6ea; --line-2: #dcdce2;
+  --ink: #16161a; --ink-2: #3b3b45; --muted: #7c7c88;
+  --ok: #1e8e4a; --ok-soft: rgba(30,142,74,.1); --warn: #b26a00; --warn-soft: rgba(178,106,0,.1);
+  --bad: #d4382c; --bad-soft: rgba(212,56,44,.1);
+  --code-bg: #f7f7fa; --k: #6d5dfc; --s: #0f7b5f; --n: #c2410c; --b: #b4236b;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 28px rgba(20,20,40,.06);
+}
+:root[data-theme="dark"] {
+  --bg: #101014; --panel: #16161c; --card: #1d1d25; --card-2: #23232c; --line: #2a2a33; --line-2: #34343f;
+  --ink: #f2f2f6; --ink-2: #d0d0da; --muted: #8b8b98;
+  --ok: #4ade80; --ok-soft: rgba(74,222,128,.12); --warn: #fbbf24; --warn-soft: rgba(251,191,36,.12);
+  --bad: #ff7a6e; --bad-soft: rgba(255,122,110,.12);
+  --code-bg: #121218; --k: #a99fff; --s: #5eead4; --n: #fdba74; --b: #f9a8d4;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 28px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { height: 100% }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased }
+button, input, select, textarea { font: inherit; color: inherit }
+button { cursor: pointer }
+svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.app { height: 100%; display: grid; grid-template-rows: auto auto 1fr }
+
+/* header */
+header { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 4%, var(--bg)), var(--bg)) }
+.logo { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--accent-2), var(--accent)); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent) }
+.logo svg { width: 22px; height: 22px }
+.brand b { display: block; font-size: 18px; letter-spacing: -.01em; line-height: 1.2 }
+.brand span { color: var(--muted); font-size: 14px }
+.grow { flex: 1 }
+.icon-btn { border: 0; background: transparent; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--ink-2) }
+.icon-btn:hover { background: var(--card-2) }
+.icon-btn svg { width: 20px; height: 20px }
+a.link { color: var(--muted); font-size: 13px; text-decoration: none; padding: 6px 10px; border-radius: 8px }
+a.link:hover { background: var(--card-2); color: var(--ink) }
+
+/* toolbar */
+.toolbar { display: flex; align-items: center; gap: 12px; padding: 10px 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap }
+.status { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 14px }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted) }
+.dot.on { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft) }
+.picker { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted) }
+.select { appearance: none; border: 1px solid var(--line-2); background: var(--card); border-radius: 999px; padding: 7px 34px 7px 14px;
+  font-size: 14px; color: var(--ink); min-width: 150px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 14px }
+.select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft) }
+
+/* panes */
+main { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(380px, 1.05fr); min-height: 0 }
+.pane { display: flex; flex-direction: column; min-height: 0 }
+.pane-head { display: flex; align-items: center; gap: 10px; padding: 20px 24px 12px }
+.pane-head h2 { font-size: 19px; margin: 0; letter-spacing: -.01em }
+.pane-head .sub { color: var(--muted); font-size: 13px; margin-left: 4px }
+.output-pane { background: var(--panel); border-left: 1px solid var(--line) }
+
+/* conversation */
+.msgs { flex: 1; overflow: auto; padding: 4px 24px 16px; display: flex; flex-direction: column; gap: 16px }
+.you { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; box-shadow: var(--shadow); white-space: pre-wrap; word-wrap: break-word }
+.you .who { font-size: 12px; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; margin-bottom: 2px }
+.bot { display: grid; grid-template-columns: 26px 1fr; gap: 10px; border-radius: 14px; padding: 8px 10px; margin: -4px -10px; border: 1px solid transparent; cursor: pointer }
+.bot:hover { background: color-mix(in srgb, var(--card) 60%, transparent) }
+.bot.sel { border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft) }
+.bot .av { color: var(--accent); padding-top: 2px }
+.bot .name { font-weight: 600; margin-bottom: 2px }
+.bot .text { color: var(--ink-2); white-space: pre-wrap; word-wrap: break-word }
+.bot .meta { color: var(--muted); font-size: 13px; margin-top: 4px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center }
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 500 }
+.pill.ok { color: var(--ok); background: var(--ok-soft) } .pill.warn { color: var(--warn); background: var(--warn-soft) } .pill.bad { color: var(--bad); background: var(--bad-soft) }
+.bot.err .text { color: var(--bad) }
+.typing { display: inline-flex; gap: 4px; padding: 6px 0 }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite both }
+.typing i:nth-child(2) { animation-delay: .2s } .typing i:nth-child(3) { animation-delay: .4s }
+@keyframes blink { 0%, 80%, 100% { opacity: .25 } 40% { opacity: 1 } }
+
+.empty { margin: auto 0; text-align: center; color: var(--muted); padding: 24px 8px }
+.empty h3 { color: var(--ink); margin: 10px 0 4px; font-size: 17px }
+.chips { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; text-align: left }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 14px; font-size: 14px; color: var(--ink-2); text-align: left }
+.chip:hover { border-color: var(--accent); color: var(--ink) }
+
+.composer { display: flex; gap: 10px; padding: 12px 24px 22px; align-items: flex-end }
+.composer textarea { flex: 1; resize: none; border: 1px solid var(--line-2); background: var(--card); border-radius: 24px; padding: 12px 18px;
+  max-height: 160px; min-height: 48px; line-height: 1.45; outline: none }
+.composer textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft) }
+.send { width: 48px; height: 48px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--accent); color: #fff; flex: none }
+.send:disabled { background: var(--card-2); color: var(--muted); cursor: default }
+.send.stop { background: var(--ink); color: var(--bg) }
+.hint { color: var(--muted); font-size: 12px; padding: 0 24px 0; margin-top: -14px; margin-bottom: 10px }
+
+/* output */
+.tabs { display: flex; gap: 6px; padding: 0 24px 12px }
+.tab { border: 0; background: transparent; padding: 7px 16px; border-radius: 999px; color: var(--muted); font-size: 15px }
+.tab.on { background: var(--card-2); color: var(--ink); font-weight: 600 }
+.tab .count { font-size: 11px; background: var(--bad-soft); color: var(--bad); border-radius: 999px; padding: 0 6px; margin-left: 4px }
+.out { flex: 1; overflow: auto; padding: 0 24px 12px }
+.card { background: var(--card-2); border-radius: 16px; padding: 4px 22px }
+.fld { padding: 14px 0; border-bottom: 1px solid var(--line-2) }
+.fld:last-child { border-bottom: 0 }
+.fld .lbl { color: var(--muted); font-size: 14px; margin-bottom: 4px }
+.fld .val { font-size: 17px; font-weight: 500; word-wrap: break-word }
+.fld.first .val { font-size: 22px; font-weight: 650; letter-spacing: -.01em }
+.fld .val.nil { color: var(--muted); font-weight: 400; font-style: italic; font-size: 15px }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px }
+.tag { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; font-size: 14px; font-weight: 500 }
+.sub-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 2px 14px; margin-top: 8px }
+.sub-card .fld { padding: 8px 0 }
+.sub-card .fld .val { font-size: 15px }
+.json { background: var(--code-bg); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 0;
+  font: 13.5px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; color: var(--ink-2) }
+.json .k { color: var(--k) } .json .s { color: var(--s) } .json .n { color: var(--n) } .json .b { color: var(--b) }
+.trace { display: flex; flex-direction: column; gap: 10px }
+.step { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--card) }
+.step .h { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; display: flex; gap: 8px; align-items: center }
+.step.fail { border-color: color-mix(in srgb, var(--bad) 35%, transparent); background: var(--bad-soft) }
+.step.fail .h { color: var(--bad) }
+.step.tool .h { color: var(--accent) }
+.step pre { margin: 0; font: 12.5px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-word; color: var(--ink-2); max-height: 220px; overflow: auto }
+.out-empty { color: var(--muted); text-align: center; padding: 60px 20px }
+.out-empty svg { width: 34px; height: 34px; opacity: .5 }
+.footer { display: flex; align-items: center; gap: 8px; padding: 12px 24px 20px; font-size: 14px; border-top: 1px solid var(--line); min-height: 52px }
+.footer.ok { color: var(--ok) } .footer.warn { color: var(--warn) } .footer.bad { color: var(--bad) } .footer.idle { color: var(--muted) }
+.footer .right { margin-left: auto; color: var(--muted); font-size: 13px }
+.toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none }
+.toast.show { opacity: 1 }
+
+@media (max-width: 860px) {
+  main { grid-template-columns: 1fr; grid-template-rows: minmax(420px, 1fr) auto }
+  .output-pane { border-left: 0; border-top: 1px solid var(--line) }
+  .app { height: auto; min-height: 100% }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V4"/><circle cx="9.5" cy="13" r=".9" fill="currentColor"/><circle cx="14.5" cy="13" r=".9" fill="currentColor"/></svg></div>
+    <div class="brand"><b>Structura</b><span>Pydantic-checked answers</span></div>
+    <div class="grow"></div>
+    <button class="icon-btn" id="newBtn" title="New conversation"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="icon-btn" id="themeBtn" title="Light / dark"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+  </header>
+
+  <div class="toolbar">
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Checking models…</span></div>
+    <div class="grow"></div>
+    <label class="picker">Output schema
+      <select class="select" id="schemaSel"></select></label>
+    <label class="picker">Model
+      <select class="select" id="modelSel"></select></label>
+  </div>
+
+  <main>
+    <section class="pane">
+      <div class="pane-head">
+        <svg class="i" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z"/></svg>
+        <h2>Conversation</h2>
+      </div>
+      <div class="msgs" id="msgs"></div>
+      <div class="hint" id="hint"></div>
+      <form class="composer" id="form">
+        <textarea id="prompt" rows="1" placeholder="Enter your prompt..."></textarea>
+        <button class="send" id="sendBtn" type="submit" disabled title="Send (Enter)">
+          <svg class="i" viewBox="0 0 24 24" id="sendIco"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </form>
+    </section>
+
+    <section class="pane output-pane">
+      <div class="pane-head">
+        <span style="font:600 15px ui-monospace,Menlo,monospace;color:var(--ink-2)">{ }</span>
+        <h2>Output</h2><span class="sub" id="outSchema"></span>
+        <div class="grow"></div>
+        <button class="icon-btn" id="copyBtn" title="Copy JSON"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+      </div>
+      <div class="tabs" id="tabs">
+        <button class="tab on" data-tab="formatted">Formatted</button>
+        <button class="tab" data-tab="json">JSON</button>
+        <button class="tab" data-tab="checks">Checks</button>
+        <button class="tab" data-tab="schema">Schema</button>
+      </div>
+      <div class="out" id="out"></div>
+      <div class="footer idle" id="footer"></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ICON_BOT = '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V4"/><circle cx="9.5" cy="13" r=".9" fill="currentColor"/><circle cx="14.5" cy="13" r=".9" fill="currentColor"/></svg>';
+const ICON_OK = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 10"/></svg>';
+const ICON_BAD = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>';
+
+const state = { cfg: null, turns: [], selected: -1, tab: "formatted", running: null };
+
+// ------------------------------------------------------------------ theme
+const savedTheme = localStorage.getItem("structura-theme");
+const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+document.documentElement.dataset.theme = savedTheme || (prefersDark ? "dark" : "light");
+$("themeBtn").onclick = () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t; localStorage.setItem("structura-theme", t);
+};
+
+// ------------------------------------------------------------------ config
+async function loadConfig() {
+  try {
+    const r = await fetch("/api/config");
+    state.cfg = await r.json();
+  } catch (e) {
+    $("statusText").textContent = "Can't reach the app. Is python3 app.py running?";
+    return;
+  }
+  const cfg = state.cfg;
+  $("modelSel").innerHTML = cfg.models.map((m) =>
+    `<option value="${esc(m.id)}">${esc(m.label)}${m.needs_setup ? " (not downloaded)" : ""}</option>`).join("");
+  $("modelSel").value = localStorage.getItem("structura-model") && cfg.models.some((m) => m.id === localStorage.getItem("structura-model"))
+    ? localStorage.getItem("structura-model") : cfg.default;
+  $("schemaSel").innerHTML = cfg.schemas.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("");
+  const savedSchema = localStorage.getItem("structura-schema");
+  if (savedSchema && cfg.schemas.some((s) => s.id === savedSchema)) $("schemaSel").value = savedSchema;
+  updateStatus(); renderMsgs(); renderOutput();
+}
+const currentSchema = () => state.cfg?.schemas.find((s) => s.id === $("schemaSel").value);
+function updateStatus() {
+  const id = $("modelSel").value, dot = $("dot"), ok = state.cfg.ollama_running;
+  dot.className = "dot" + (ok ? " on" : "");
+  $("statusText").textContent = ok ? "Local model · Ollama" : "Ollama isn't running · open the Ollama app, then reload";
+  localStorage.setItem("structura-model", id);
+}
+$("modelSel").onchange = updateStatus;
+$("schemaSel").onchange = () => {
+  localStorage.setItem("structura-schema", $("schemaSel").value);
+  if (state.turns.length) newConversation(); else { renderMsgs(); renderOutput(); }
+};
+
+// ------------------------------------------------------------------ conversation
+function newConversation() {
+  if (state.running) return;
+  state.turns = []; state.selected = -1; renderMsgs(); renderOutput(); $("prompt").focus();
+}
+$("newBtn").onclick = newConversation;
+
+function summaryFor(t) {
+  if (t.pending) return null;
+  const r = t.result;
+  if (!r.ok) return r.error || "Something went wrong.";
+  return "I've extracted the information and organized it according to your output schema.";
+}
+function metaFor(t) {
+  const r = t.result; if (!r) return "";
+  const bits = [];
+  if (r.ok) {
+    bits.push(r.attempts > 1 || (r.failures || []).length
+      ? `<span class="pill warn">Fixed ${r.failures.length} issue${r.failures.length === 1 ? "" : "s"}</span>`
+      : `<span class="pill ok">Valid first try</span>`);
+  } else if (r.stopped) bits.push(`<span class="pill warn">Stopped</span>`);
+  else bits.push(`<span class="pill bad">Not valid</span>`);
+  bits.push(esc(modelLabel(t.model)));
+  if (r.tool_calls) bits.push(`${r.tool_calls} tool call${r.tool_calls === 1 ? "" : "s"}`);
+  if (r.elapsed != null) bits.push(r.elapsed < 1 ? "under 1s" : `${r.elapsed.toFixed(1)}s`);
+  return bits.join(" · ").replace(/<\/span> · /, "</span> ");
+}
+const modelLabel = (id) => state.cfg?.models.find((m) => m.id === id)?.label || id;
+
+function renderMsgs() {
+  const box = $("msgs");
+  const sch = currentSchema();
+  $("hint").textContent = sch ? `Output is validated against the ${sch.label} schema (${sch.id}).` : "";
+  if (!state.turns.length) {
+    const ex = sch?.examples || [];
+    box.innerHTML = `<div class="empty"><div style="color:var(--accent)">${ICON_BOT.replace('class="i"', 'class="i" style="width:34px;height:34px"')}</div>
+      <h3>Turn text into ${esc(sch?.label || "clean data")}</h3>
+      <div>Every answer is checked against a Pydantic schema and retried until it's valid.</div>
+      <div class="chips">${ex.map((e) => `<button class="chip" data-ex="${esc(e)}">${esc(e)}</button>`).join("")}</div></div>`;
+    box.querySelectorAll(".chip").forEach((b) => b.onclick = () => { $("prompt").value = b.dataset.ex; autosize(); send(); });
+    return;
+  }
+  box.innerHTML = state.turns.map((t, i) => `
+    <div class="you"><div class="who">You</div>${esc(t.q)}</div>
+    <div class="bot ${i === state.selected ? "sel" : ""} ${t.result && !t.result.ok ? "err" : ""}" data-i="${i}">
+      <div class="av">${ICON_BOT}</div>
+      <div><div class="name">Structura</div>
+        ${t.pending ? '<div class="typing"><i></i><i></i><i></i></div>' :
+          `<div class="text">${esc(summaryFor(t))}</div><div class="meta">${metaFor(t)}</div>`}
+      </div></div>`).join("");
+  box.querySelectorAll(".bot").forEach((el) => el.onclick = () => { state.selected = +el.dataset.i; renderMsgs(); renderOutput(); });
+  box.scrollTop = box.scrollHeight;
+}
+
+// ------------------------------------------------------------------ output
+$("tabs").onclick = (e) => {
+  const b = e.target.closest(".tab"); if (!b) return;
+  state.tab = b.dataset.tab;
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
+  renderOutput();
+};
+const humanize = (k) => { const s = String(k).replace(/_/g, " ").trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
+
+function resolveRef(schema, root) {
+  if (schema && schema.$ref) return root.$defs?.[schema.$ref.split("/").pop()] || {};
+  if (schema && schema.anyOf) return resolveRef(schema.anyOf.find((x) => x.type !== "null") || {}, root);
+  return schema || {};
+}
+function fmtValue(v, key, sch, root) {
+  if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length))
+    return `<div class="val nil">Not found</div>`;
+  if (Array.isArray(v)) {
+    if (v.every((x) => typeof x !== "object" || x === null))
+      return `<div class="tags">${v.map((x) => `<span class="tag">${esc(x)}</span>`).join("")}</div>`;
+    const itemSch = resolveRef(sch.items, root);
+    return v.map((x) => `<div class="sub-card">${fields(x, itemSch, root, false)}</div>`).join("");
+  }
+  if (typeof v === "object") return `<div class="sub-card">${fields(v, sch, root, false)}</div>`;
+  if (typeof v === "number" && /year/i.test(key)) return `<div class="val">${v} year${v === 1 ? "" : "s"}</div>`;
+  if (typeof v === "boolean") return `<div class="val">${v ? "Yes" : "No"}</div>`;
+  return `<div class="val">${esc(v)}</div>`;
+}
+function fields(obj, sch, root, top) {
+  const props = sch?.properties || {};
+  return Object.entries(obj).map(([k, v], i) => {
+    const ps = resolveRef(props[k], root);
+    const label = props[k]?.title && props[k].title !== humanize(k).replace(/\b\w/g, (c) => c.toUpperCase()) ? props[k].title : humanize(k);
+    return `<div class="fld ${top && i === 0 ? "first" : ""}"><div class="lbl">${esc(label)}</div>${fmtValue(v, k, ps, root)}</div>`;
+  }).join("");
+}
+function highlight(json) {
+  return esc(json).replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
+    (m, str, colon, bool, num) => str ? (colon ? `<span class="k">${str}</span>${colon}` : `<span class="s">${str}</span>`)
+      : bool ? `<span class="b">${bool}</span>` : `<span class="n">${num}</span>`);
+}
+function failureText(f) {
+  const errs = (f.errors || []).map((e) => `• ${(e.loc || []).join(".") || "(whole answer)"}: ${e.msg}`).join("\n");
+  return errs || f.error || JSON.stringify(f, null, 2);
+}
+const STAGE = { parse: "Couldn't read JSON", schema: "Failed schema", truncated: "Answer cut off", tool_input: "Bad tool arguments",
+  tool_output: "Bad tool result", unknown_tool: "Unknown tool", refusal: "Refused" };
+
+function renderOutput() {
+  const t = state.turns[state.selected];
+  const sch = t ? state.cfg?.schemas.find((s) => s.id === t.schema) : currentSchema();
+  $("outSchema").textContent = sch ? sch.id : "";
+  const out = $("out"), foot = $("footer");
+  const nFail = t?.result?.failures?.length || 0;
+  document.querySelector('.tab[data-tab="checks"]').innerHTML = "Checks" + (nFail ? `<span class="count">${nFail}</span>` : "");
+
+  if (state.tab === "schema") {
+    out.innerHTML = sch ? `<pre class="json">${highlight(JSON.stringify(sch.json_schema, null, 2))}</pre>` : "";
+  } else if (!t || t.pending) {
+    out.innerHTML = `<div class="out-empty">${t?.pending ? '<div class="typing"><i></i><i></i><i></i></div><div>Generating and validating…</div>'
+      : `<svg class="i" viewBox="0 0 24 24"><path d="M8 3H6a2 2 0 0 0-2 2v5l-2 2 2 2v5a2 2 0 0 0 2 2h2M16 3h2a2 2 0 0 1 2 2v5l2 2-2 2v5a2 2 0 0 1-2 2h-2"/></svg><div>Send a prompt and the validated output appears here.</div>`}</div>`;
+  } else {
+    const r = t.result;
+    if (state.tab === "formatted") {
+      out.innerHTML = r.ok ? `<div class="card">${fields(r.output, sch?.json_schema, sch?.json_schema, true)}</div>`
+        : `<div class="step fail"><div class="h">${ICON_BAD} No valid output</div><pre>${esc(r.error)}</pre></div>`;
+    } else if (state.tab === "json") {
+      const obj = r.ok ? r.output : { error: r.error };
+      out.innerHTML = `<pre class="json">${highlight(JSON.stringify(obj, null, 2))}</pre>`;
+    } else {
+      out.innerHTML = `<div class="trace">${checksHtml(r)}</div>`;
+    }
+  }
+
+  if (!t) { foot.className = "footer idle"; foot.innerHTML = sch ? `Waiting for output · ${esc(sch.id)}` : ""; return; }
+  if (t.pending) { foot.className = "footer idle"; foot.innerHTML = "Validating…"; return; }
+  const r = t.result;
+  if (r.ok) {
+    foot.className = "footer " + (nFail ? "warn" : "ok");
+    foot.innerHTML = `${ICON_OK} Schema valid${nFail ? ` after ${r.attempts} attempt${r.attempts === 1 ? "" : "s"} (${nFail} issue${nFail === 1 ? "" : "s"} fixed)` : ""}
+      <span class="right">${esc(t.schema)} · ${esc(modelLabel(t.model))}</span>`;
+  } else {
+    foot.className = "footer " + (r.stopped ? "warn" : "bad");
+    foot.innerHTML = `${ICON_BAD} ${r.stopped ? "Stopped" : "Schema not satisfied"}<span class="right">${esc(t.schema)} · ${esc(modelLabel(t.model))}</span>`;
+  }
+}
+function checksHtml(r) {
+  const items = [];
+  const fails = [...(r.failures || [])];
+  items.push(`<div class="step"><div class="h">Summary</div><pre>${esc(
+    `result:     ${r.ok ? "valid" : r.stopped ? "stopped" : "invalid"}\nattempts:   ${r.attempts ?? "-"}\ntool calls: ${r.tool_calls ?? 0}\nfailures:   ${fails.length}\ntime:       ${r.elapsed ?? "-"}s` +
+    (r.note ? `\nnote:       ${r.note}` : ""))}</pre></div>`);
+  for (const s of r.steps || []) {
+    if (s.kind === "user" && !items.some((x) => x.includes("Your prompt"))) {
+      items.push(`<div class="step"><div class="h">Your prompt</div><pre>${esc(s.text)}</pre></div>`); continue;
+    }
+    if (s.kind === "user") { items.push(`<div class="step fail"><div class="h">Re-asked the model</div><pre>${esc(s.text)}</pre></div>`); continue; }
+    if (s.kind === "answer") { items.push(`<div class="step"><div class="h">Model answer</div><pre>${esc(s.text)}</pre></div>`); continue; }
+    if (s.kind === "tool_call") { items.push(`<div class="step tool"><div class="h">Tool call · ${esc(s.name)}</div><pre>${esc(JSON.stringify(s.input, null, 2))}</pre></div>`); continue; }
+    if (s.kind === "tool_result") { items.push(`<div class="step tool"><div class="h">Tool result</div><pre>${esc(s.text)}</pre></div>`); continue; }
+    if (s.kind === "tool_error") { items.push(`<div class="step fail"><div class="h">Tool error</div><pre>${esc(s.text)}</pre></div>`); continue; }
+  }
+  if (fails.length) {
+    items.push(`<div class="step"><div class="h">Validation log (validation_failures.jsonl)</div></div>`);
+    for (const f of fails) items.push(`<div class="step fail"><div class="h">${ICON_BAD} Attempt ${f.attempt} · ${esc(STAGE[f.stage] || f.stage)} · ${esc(f.target)}</div><pre>${esc(failureText(f))}</pre></div>`);
+  }
+  return items.join("");
+}
+
+$("copyBtn").onclick = async () => {
+  const t = state.turns[state.selected];
+  const sch = currentSchema();
+  const data = state.tab === "schema" ? sch?.json_schema : t?.result?.ok ? t.result.output : null;
+  if (!data) return toast("Nothing to copy yet");
+  try { await navigator.clipboard.writeText(JSON.stringify(data, null, 2)); toast("Copied JSON"); }
+  catch { toast("Couldn't copy"); }
+};
+function toast(msg) { const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 1600); }
+
+// ------------------------------------------------------------------ send
+const ta = $("prompt");
+function autosize() { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px"; $("sendBtn").disabled = !state.running && !ta.value.trim(); }
+ta.addEventListener("input", autosize);
+ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$("form").onsubmit = (e) => { e.preventDefault(); send(); };
+
+function setRunning(id) {
+  state.running = id;
+  const b = $("sendBtn");
+  b.classList.toggle("stop", !!id); b.disabled = !id && !ta.value.trim(); b.title = id ? "Stop" : "Send (Enter)";
+  $("sendIco").innerHTML = id ? '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>' : '<path d="M12 19V5M5 12l7-7 7 7"/>';
+  $("schemaSel").disabled = !!id; $("modelSel").disabled = !!id;
+}
+
+async function send() {
+  if (state.running) {
+    fetch("/api/cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ run_id: state.running }) });
+    return;
+  }
+  const q = ta.value.trim(); if (!q || !state.cfg) return;
+  const schema = $("schemaSel").value, model = $("modelSel").value;
+  const history = state.turns.filter((t) => t.result?.ok && t.schema === schema).slice(-10).map((t) => ({ q: t.q, output: t.result.output }));
+  const turn = { q, schema, model, pending: true };
+  state.turns.push(turn); state.selected = state.turns.length - 1;
+  ta.value = ""; autosize();
+  const runId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  setRunning(runId); renderMsgs(); renderOutput();
+  try {
+    const r = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: q, schema, model, history, run_id: runId }) });
+    turn.result = await r.json();
+  } catch (e) {
+    turn.result = { ok: false, error: "Lost connection to the app. Is python3 app.py still running?", failures: [], steps: [] };
+  }
+  turn.pending = false; setRunning(null); renderMsgs(); renderOutput(); ta.focus();
+}
+
+loadConfig();
+</script>
+</body>
+</html>
