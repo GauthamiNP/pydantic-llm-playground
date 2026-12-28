@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
-from dataclasses import dataclass, field
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,23 +20,40 @@ from structura_engine import MaxRetriesExceeded, StructuraAgent, ToolCall, Valid
 from structura_engine.llm import LLMResponse  # noqa: E402
 from structura_engine.testing import ScriptedBackend, text  # noqa: E402
 
-RECORDINGS = json.loads((Path(__file__).with_name("recordings.json")).read_text(encoding="utf-8"))
-SCENARIOS = {s["id"]: s for s in RECORDINGS["scenarios"]}
-PLAYGROUND = RECORDINGS["playground"]
+MODEL = "Mock model"
+RECORDINGS = json.loads(Path(__file__).with_name("recordings.json").read_text(encoding="utf-8"))
+NOT_PREPARED = (
+    "This online demo has no live model, so it can only answer the prepared examples.\n\n"
+    "Press + at the top to see them. To use your own text, run Structura on your computer with Ollama: "
+    "https://github.com/gauthaminp/pydantic-llm-playground"
+)
 
 
-@dataclass
-class Replay:
-    ok: bool
-    output: dict | None = None
-    error: str = ""
-    attempts: int = 0
-    failures: list[dict] = field(default_factory=list)
-    steps: list[dict] = field(default_factory=list)
+def _normal(prompt: str) -> str:
+    return " ".join(prompt.lower().split()).rstrip(".?! ")
+
+
+BY_PROMPT = {(r["schema"], _normal(r["prompt"])): r for r in RECORDINGS}
+
+
+def demo_config() -> dict:
+    """What the page gets instead of the local app's /api/config."""
+    return {
+        "models": [{"id": MODEL, "label": MODEL}],
+        "default": MODEL,
+        "ollama_running": True,  # turns the status dot green; status_text says what is really running
+        "status_text": "Online demo · mock model replies, real Pydantic checks",
+        "hint": "Replies are mock responses written in advance, so only the prepared examples work here.",
+        "schemas": [
+            {"id": k, "label": v["label"], "json_schema": v["model"].model_json_schema(),
+             "examples": [r["prompt"] for r in RECORDINGS if r["schema"] == k]}
+            for k, v in SCHEMAS.items()
+        ],
+    }
 
 
 def _response(recorded: dict, turn: int) -> LLMResponse:
-    """One entry of recordings.json as the engine's own response type."""
+    """One reply from recordings.json as the engine's own response type."""
     if "text" in recorded:
         return text(recorded["text"], stop_reason=recorded.get("stop_reason", "end_turn"))
     calls = [ToolCall(id=f"call_{turn}_{i}", name=c["name"], input=c["input"])
@@ -47,48 +64,33 @@ def _response(recorded: dict, turn: int) -> LLMResponse:
     )
 
 
-def _add_attempts(steps: list[dict], failures: list[dict]) -> list[dict]:
-    """Number each final answer and attach the validation errors it caused."""
-    by_attempt = {f["attempt"]: f for f in failures if not f["stage"].startswith(("tool_", "unknown_"))}
-    attempt = 0
-    for i, step in enumerate(steps):
-        if step["kind"] == "answer":
-            attempt += 1
-            step["attempt"], step["failure"] = attempt, by_attempt.get(attempt)
-        elif step["kind"] == "user" and i:
-            step["kind"] = "correction"
-    return steps
-
-
-def _run(schema: str, prompt: str, responses: list[LLMResponse], max_retries: int, tools=()) -> Replay:
+def replay(recording: dict) -> dict:
+    """Run one recording, in the same result format as app.run_agent."""
+    cfg = SCHEMAS[recording["schema"]]
     agent = StructuraAgent(
-        ScriptedBackend(responses),
-        tools=tools,
-        system=SCHEMAS[schema]["system"],
-        max_retries=max_retries,
-        validation_logger=ValidationLogger(),  # no file: visitors' text is never stored
+        ScriptedBackend(_response(r, i) for i, r in enumerate(recording["responses"])),
+        tools=cfg["tools"],
+        system=cfg["system"],
+        max_retries=2,
+        validation_logger=ValidationLogger(),  # no file
         schema_in_prompt=False,
     )
     try:
-        res = agent.run(prompt, SCHEMAS[schema]["model"])
+        res = agent.run(recording["prompt"], cfg["model"])
     except MaxRetriesExceeded as err:
-        return Replay(False, error=str(err), attempts=max_retries + 1, failures=err.failures,
-                      steps=_add_attempts(simplify_messages(err.messages), err.failures))
-    return Replay(True, output=res.output.model_dump(mode="json"), attempts=res.attempts,
-                  failures=res.failures, steps=_add_attempts(simplify_messages(res.messages), res.failures))
+        return {"ok": False, "error": f"The model never gave a valid answer. {err}",
+                "failures": err.failures, "steps": simplify_messages(err.messages)}
+    return {"ok": True, "output": res.output.model_dump(mode="json"), "attempts": res.attempts,
+            "tool_calls": res.tool_calls, "failures": res.failures, "steps": simplify_messages(res.messages)}
 
 
-def run_scenario(scenario_id: str, max_retries: int = 2) -> Replay:
-    s = SCENARIOS[scenario_id]
-    responses = [_response(r, i) for i, r in enumerate(s["responses"])]
-    return _run(s["schema"], s["prompt"], responses, max_retries, SCHEMAS[s["schema"]]["tools"])
-
-
-def check_answer(schema: str, answer: str) -> Replay:
-    """Treat ``answer`` as the model's first reply. If it fails, the mock model's prepared fix follows."""
-    p = PLAYGROUND[schema]
-    try:
-        # An empty reply leaves no step to show, so send a space instead.
-        return _run(schema, p["prompt"], [text(answer or " "), text(p["corrected"])], max_retries=1)
-    except RecursionError:  # e.g. thousands of "[" on some Python versions
-        return Replay(False, error="That JSON is nested too deeply to read.")
+def run_turn(body: dict) -> dict:
+    """What the page gets instead of the local app's /api/run."""
+    schema = str(body.get("schema"))
+    recording = BY_PROMPT.get((schema, _normal(str(body.get("message", "")))))
+    started = time.monotonic()
+    if recording:
+        result = replay(recording)
+    else:
+        result = {"ok": False, "stopped": True, "error": NOT_PREPARED, "failures": [], "steps": []}
+    return {**result, "elapsed": round(time.monotonic() - started, 2), "schema": schema, "model": MODEL}
