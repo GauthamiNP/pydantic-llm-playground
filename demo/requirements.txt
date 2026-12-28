@@ -1,0 +1,4 @@
+# Only what the hosted demo needs. Streamlit Community Cloud finds this file
+# before the one in the repository root because it sits next to the entrypoint.
+pydantic>=2.7,<3
+streamlit>=1.50,<2
