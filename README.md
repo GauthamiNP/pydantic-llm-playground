@@ -10,6 +10,9 @@ Everything runs on your own computer: no API keys, no accounts, nothing sent
 to the cloud. Based on Pydantic's article
 [How to Use Pydantic for LLMs](https://pydantic.dev/articles/llm-intro).
 
+**Live demo:** not deployed yet. The link goes here once the
+[Streamlit deployment](#deploy-the-demo) is done.
+
 ![Structura: conversation on the left, validated output on the right](docs/screenshots/formatted.png)
 
 ## Features
@@ -23,6 +26,31 @@ to the cloud. Based on Pydantic's article
 | **Web app** | Type text, see the output as a card, raw JSON, a step-by-step validation trace and the schema |
 | **Local and private** | Uses the Ollama models you've downloaded, such as `qwen3:1.7b` or `qwen3:4b` |
 
+## Hosted demo
+
+![Hosted demo: an answer is rejected, corrected and accepted](docs/screenshots/demo.png)
+
+The demo in `demo/` runs on Streamlit Community Cloud, where there is no local
+model. It uses **mock responses** written in advance to show the mistakes models
+typically make. Everything after the model is the real Structura engine: JSON
+extraction, Pydantic validation, tool checks and correction messages. It needs
+no API key, paid service or secret, and it doesn't save what visitors type.
+
+| Tab | What it shows |
+|---|---|
+| **Watch it self-correct** | Six scenarios: a wrong type, a broken rule, a bad tool call, an answer that isn't JSON, a model that never gets it right, and a valid first try. Set **Corrections allowed** to 0 to see what happens without self-correction |
+| **Try your own answer** | Write the model's answer yourself and see which fields Pydantic rejects and what the model would be told |
+| **Schemas** | Each Pydantic model next to the JSON Schema made from it |
+
+Run the demo on your own computer:
+
+```bash
+pip install -r demo/requirements.txt
+streamlit run demo/streamlit_app.py
+```
+
+To use a real model, follow the quick start below.
+
 ## Quick start
 
 1. **Install Ollama** from https://ollama.com/download and open it once
@@ -34,8 +62,8 @@ to the cloud. Based on Pydantic's article
    ```
 3. **Get Structura and start it:**
    ```bash
-   git clone https://github.com/<your-username>/structura.git
-   cd structura
+   git clone https://github.com/gauthaminp/pydantic-llm-playground.git
+   cd pydantic-llm-playground
    pip install -r requirements.txt
    python3 app.py
    ```
@@ -145,7 +173,12 @@ structura_engine/
 schemas/
   models.py         PersonProfile, plus Packages / SearchQuery from the article (+ validators)
   run_example.py    Example run from Python code, with a lookup_package tool
-tests/              Offline tests (agent, Ollama backend, web server)
+demo/
+  streamlit_app.py  The hosted demo page
+  replay.py         Runs the engine on mock responses
+  recordings.json   The mock responses
+  requirements.txt  What the hosted demo installs
+tests/              Offline tests (agent, Ollama backend, web server, hosted demo)
 docs/screenshots/   Images used in this README
 ```
 
@@ -216,11 +249,41 @@ python3 schemas/run_example.py --ollama qwen3:4b  # your local model
 
 Stages: `parse`, `schema`, `truncated`, `tool_input`, `tool_output`, `unknown_tool`, `refusal`.
 
+## Deploy the demo
+
+[Streamlit Community Cloud](https://streamlit.io/cloud) hosts public apps for free.
+
+1. Sign in at [share.streamlit.io](https://share.streamlit.io) with the GitHub
+   account that owns this repository.
+2. Click **Create app**, then **Yup, I have an app**.
+3. Fill in the form:
+
+   | Field | Value |
+   |---|---|
+   | Repository | `gauthaminp/pydantic-llm-playground` |
+   | Branch | `main` |
+   | Main file path | `demo/streamlit_app.py` |
+   | App URL | any free name you like |
+
+4. Under **Advanced settings**, choose Python 3.12. Leave **Secrets** empty.
+5. Click **Deploy**. It takes a few minutes the first time.
+6. Put the app's address in the **Live demo** line at the top of this README.
+
+Streamlit installs `demo/requirements.txt` because it sits next to the main file.
+Later pushes to `main` update the app by themselves. An app without visitors goes
+to sleep, and the next visitor can wake it with one click.
+
+To add a scenario, add an entry to `demo/recordings.json` and its expected result
+to `EXPECTED` in `tests/test_demo.py`.
+
 ## Running the tests
 
 ```bash
+pip install -r requirements.txt -r demo/requirements.txt
 pytest -q tests
 ```
+
+GitHub Actions runs the same tests on every pull request and every push to `main`.
 
 The tests run offline with a scripted pretend model (`tests/demo_model.py`),
 so Ollama doesn't need to be running.

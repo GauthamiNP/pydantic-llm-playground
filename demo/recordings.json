@@ -1,0 +1,107 @@
+{
+  "scenarios": [
+    {
+      "id": "wrong-type",
+      "title": "Wrong type: \"3 years\" instead of 3",
+      "about": "The model wraps its answer in prose and writes a number as text. Pydantic rejects the field and the model corrects it.",
+      "schema": "PersonProfile",
+      "prompt": "Extract information from this text: Alex is a software engineer with 3 years of experience in Python and Java.",
+      "responses": [
+        {"text": "Here is the profile:\n```json\n{\"name\": \"Alex\", \"job_role\": \"Software Engineer\", \"experience_years\": \"3 years\", \"skills\": [\"Python\", \"Java\"]}\n```"},
+        {"text": "{\"name\": \"Alex\", \"job_role\": \"Software Engineer\", \"experience_years\": 3, \"skills\": [\"Python\", \"Java\"]}"}
+      ]
+    },
+    {
+      "id": "broken-rule",
+      "title": "Broken rule: the dates are the wrong way round",
+      "about": "Every field has the right type, but the start date is after the end date. A custom validator on the Pydantic model catches it.",
+      "schema": "SearchQuery",
+      "prompt": "papers about protein folding published from 2023 to 2025",
+      "responses": [
+        {"text": "{\"rewritten_query\": \"protein folding structure prediction\", \"published_daterange\": {\"start\": \"2025-12-31\", \"end\": \"2023-01-01\"}, \"domains_allow_list\": [\"arxiv.org\", \"nature.com\"]}"},
+        {"text": "{\"rewritten_query\": \"protein folding structure prediction\", \"published_daterange\": {\"start\": \"2023-01-01\", \"end\": \"2025-12-31\"}, \"domains_allow_list\": [\"arxiv.org\", \"nature.com\"]}"}
+      ]
+    },
+    {
+      "id": "tool-call",
+      "title": "Tool call: a bad argument, then a bad name",
+      "about": "The model calls a lookup tool with the wrong argument name, fixes that, then returns a package name that breaks the lowercase rule.",
+      "schema": "Packages",
+      "prompt": "Who wrote pydantic and fastapi?",
+      "responses": [
+        {"tool_calls": [{"name": "lookup_package", "input": {"nam": "pydantic"}}]},
+        {"tool_calls": [
+          {"name": "lookup_package", "input": {"name": "pydantic"}},
+          {"name": "lookup_package", "input": {"name": "fastapi"}}
+        ]},
+        {"text": "Sure! Here you go:\n```json\n{\"packages\": [{\"name\": \"Pydantic\", \"author\": \"Samuel Colvin\"}, {\"name\": \"fastapi\", \"author\": \"Sebastián Ramírez\"}]}\n```"},
+        {"text": "{\"packages\": [{\"name\": \"pydantic\", \"author\": \"Samuel Colvin\"}, {\"name\": \"fastapi\", \"author\": \"Sebastián Ramírez\"}]}"}
+      ]
+    },
+    {
+      "id": "not-json",
+      "title": "Not JSON: plain prose, then a cut-off answer",
+      "about": "The first answer has no JSON at all and the second stops halfway. The third one is valid.",
+      "schema": "PersonProfile",
+      "prompt": "Priya Nair has worked as a data analyst for 6 years. She knows SQL, Tableau and Excel.",
+      "responses": [
+        {"text": "Priya Nair is a data analyst with six years of experience who knows SQL, Tableau and Excel."},
+        {"text": "{\"name\": \"Priya Nair\", \"job_role\": \"Data Analyst\", \"experience_years\": 6, \"skills\": [\"SQL\", \"Tab", "stop_reason": "max_tokens"},
+        {"text": "{\"name\": \"Priya Nair\", \"job_role\": \"Data Analyst\", \"experience_years\": 6, \"skills\": [\"SQL\", \"Tableau\", \"Excel\"]}"}
+      ]
+    },
+    {
+      "id": "never-valid",
+      "title": "Never valid: the model keeps making the same mistake",
+      "about": "The model repeats an impossible value. Structura stops with a clear error instead of returning bad data.",
+      "schema": "PersonProfile",
+      "prompt": "Sam has been a chef since the year 200 BC and bakes bread.",
+      "responses": [
+        {"text": "{\"name\": \"Sam\", \"job_role\": \"Chef\", \"experience_years\": 2200, \"skills\": [\"Baking\"]}"},
+        {"text": "{\"name\": \"Sam\", \"job_role\": \"Chef\", \"experience_years\": 2200, \"skills\": [\"Baking bread\"]}"},
+        {"text": "{\"name\": \"Sam\", \"job_role\": \"Chef\", \"experience_years\": 2226, \"skills\": [\"Baking\"]}"},
+        {"text": "{\"name\": \"Sam\", \"job_role\": \"Chef\", \"experience_years\": 2200, \"skills\": [\"Baking\"]}"}
+      ]
+    },
+    {
+      "id": "first-try",
+      "title": "Valid on the first try",
+      "about": "The answer already matches the schema, so nothing needs fixing. Missing facts stay empty instead of being made up.",
+      "schema": "PersonProfile",
+      "prompt": "Maria Lopez is a nurse.",
+      "responses": [
+        {"text": "{\"name\": \"Maria Lopez\", \"job_role\": \"Nurse\", \"experience_years\": null, \"skills\": []}"}
+      ]
+    }
+  ],
+  "playground": {
+    "PersonProfile": {
+      "prompt": "Alex is a software engineer with 3 years of experience in Python and Java.",
+      "corrected": "{\"name\": \"Alex\", \"job_role\": \"Software Engineer\", \"experience_years\": 3, \"skills\": [\"Python\", \"Java\"]}",
+      "starters": [
+        {"label": "Name missing and years negative", "text": "{\n  \"job_role\": \"Software Engineer\",\n  \"experience_years\": -3,\n  \"skills\": [\"Python\", \"Java\"]\n}"},
+        {"label": "Skills given as one string", "text": "{\n  \"name\": \"Alex\",\n  \"job_role\": \"Software Engineer\",\n  \"experience_years\": 3,\n  \"skills\": \"Python and Java\"\n}"},
+        {"label": "Not JSON", "text": "Alex is a software engineer who knows Python and Java."},
+        {"label": "Valid answer", "text": "{\n  \"name\": \"Alex\",\n  \"job_role\": \"Software Engineer\",\n  \"experience_years\": 3,\n  \"skills\": [\"Python\", \"Java\"]\n}"}
+      ]
+    },
+    "Packages": {
+      "prompt": "Who wrote flask and numpy?",
+      "corrected": "{\"packages\": [{\"name\": \"flask\", \"author\": \"Armin Ronacher\"}, {\"name\": \"numpy\", \"author\": \"Travis Oliphant\"}]}",
+      "starters": [
+        {"label": "Capital letter and a missing author", "text": "{\n  \"packages\": [\n    {\"name\": \"Flask\", \"author\": \"Armin Ronacher\"},\n    {\"name\": \"numpy\"}\n  ]\n}"},
+        {"label": "Empty list", "text": "{\"packages\": []}"},
+        {"label": "Valid answer", "text": "{\n  \"packages\": [\n    {\"name\": \"flask\", \"author\": \"Armin Ronacher\"},\n    {\"name\": \"numpy\", \"author\": \"Travis Oliphant\"}\n  ]\n}"}
+      ]
+    },
+    "SearchQuery": {
+      "prompt": "climate change articles from 2024",
+      "corrected": "{\"rewritten_query\": \"climate change\", \"published_daterange\": {\"start\": \"2024-01-01\", \"end\": \"2024-12-31\"}, \"domains_allow_list\": []}",
+      "starters": [
+        {"label": "Start date after end date", "text": "{\n  \"rewritten_query\": \"climate change\",\n  \"published_daterange\": {\"start\": \"2024-12-31\", \"end\": \"2024-01-01\"},\n  \"domains_allow_list\": []\n}"},
+        {"label": "Date that doesn't exist", "text": "{\n  \"rewritten_query\": \"climate change\",\n  \"published_daterange\": {\"start\": \"2024-01-01\", \"end\": \"2024-02-31\"},\n  \"domains_allow_list\": []\n}"},
+        {"label": "Valid answer", "text": "{\n  \"rewritten_query\": \"climate change\",\n  \"published_daterange\": {\"start\": \"2024-01-01\", \"end\": \"2024-12-31\"},\n  \"domains_allow_list\": []\n}"}
+      ]
+    }
+  }
+}
