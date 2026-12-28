@@ -10,8 +10,7 @@ Everything runs on your own computer: no API keys, no accounts, nothing sent
 to the cloud. Based on Pydantic's article
 [How to Use Pydantic for LLMs](https://pydantic.dev/articles/llm-intro).
 
-**Live demo:** not deployed yet. The link goes here once the
-[Streamlit deployment](#deploy-the-demo) is done.
+**Live demo:** [pydantic-llm-playground.streamlit.app](https://pydantic-llm-playground.streamlit.app/)
 
 ![Structura: conversation on the left, validated output on the right](docs/screenshots/formatted.png)
 
@@ -267,7 +266,7 @@ Stages: `parse`, `schema`, `truncated`, `tool_input`, `tool_output`, `unknown_to
 
 4. Under **Advanced settings**, choose Python 3.12. Leave **Secrets** empty.
 5. Click **Deploy**. It takes a few minutes the first time.
-6. Put the app's address in the **Live demo** line at the top of this README.
+6. If your address is different, update the **Live demo** line at the top of this README.
 
 Streamlit installs `demo/requirements.txt` because it sits next to the main file.
 Later pushes to `main` update the app by themselves. An app without visitors goes
