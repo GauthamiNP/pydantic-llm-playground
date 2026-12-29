@@ -1,4 +1,5 @@
 """Tests for the hosted demo: mock responses, the real engine, and the Streamlit page."""
+import json
 import socket
 import subprocess
 import sys
@@ -10,69 +11,83 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import app  # noqa: E402
-from demo.replay import PLAYGROUND, SCENARIOS, check_answer, run_scenario  # noqa: E402
+from demo.replay import MODEL, RECORDINGS, demo_config, run_turn  # noqa: E402
 
+BY_ID = {r["id"]: r for r in RECORDINGS}
 
-# scenario: (valid in the end, attempts, stages of the failures), with 2 corrections allowed
+# recording: (valid in the end, attempts, stages of the failures)
 EXPECTED = {
     "wrong-type": (True, 2, ["schema"]),
     "broken-rule": (True, 2, ["schema"]),
+    "impossible-date": (True, 2, ["schema"]),
     "tool-call": (True, 2, ["tool_input", "schema"]),
+    "tool-first-try": (True, 1, []),
     "not-json": (True, 3, ["parse", "truncated"]),
-    "never-valid": (False, 3, ["schema"] * 3),
+    "never-valid": (False, None, ["schema"] * 3),
     "first-try": (True, 1, []),
 }
 
 
-def test_every_scenario_has_an_expectation():
-    assert set(SCENARIOS) == set(EXPECTED)
-    assert set(PLAYGROUND) == set(app.SCHEMAS)
+def ask(recording_id):
+    r = BY_ID[recording_id]
+    return run_turn({"schema": r["schema"], "message": r["prompt"]})
 
 
-@pytest.mark.parametrize("scenario_id", EXPECTED)
-def test_scenario(scenario_id):
-    ok, attempts, stages = EXPECTED[scenario_id]
-    r = run_scenario(scenario_id)
-    assert (r.ok, r.attempts, [f["stage"] for f in r.failures]) == (ok, attempts, stages)
+def test_every_recording_has_an_expectation():
+    assert set(BY_ID) == set(EXPECTED) and len(BY_ID) == len(RECORDINGS)
+
+
+@pytest.mark.parametrize("recording_id", EXPECTED)
+def test_recording(recording_id):
+    ok, attempts, stages = EXPECTED[recording_id]
+    r = ask(recording_id)
+    assert (r["ok"], r.get("attempts"), [f["stage"] for f in r["failures"]]) == (ok, attempts, stages)
     if ok:
-        app.SCHEMAS[SCENARIOS[scenario_id]["schema"]]["model"].model_validate(r.output)
+        app.SCHEMAS[r["schema"]]["model"].model_validate(r["output"])
     else:
-        assert r.output is None and "still invalid after 3 attempts" in r.error
-
-
-@pytest.mark.parametrize("scenario_id", EXPECTED)
-@pytest.mark.parametrize("max_retries", [0, 1, 3])
-def test_scenarios_work_at_every_slider_setting(scenario_id, max_retries):
-    r = run_scenario(scenario_id, max_retries)
-    assert r.attempts <= max_retries + 1
-    answers = [s for s in r.steps if s["kind"] == "answer"]
-    assert len(answers) == r.attempts
-    assert (answers[-1]["failure"] is None) == r.ok
-
-
-def test_no_self_correction_means_no_output():
-    r = run_scenario("wrong-type", max_retries=0)
-    assert not r.ok and r.output is None and r.attempts == 1
+        assert "output" not in r and "still invalid after 3 attempts" in r["error"]
+    json.dumps(r)  # it is sent to the page as JSON
 
 
 def test_correction_message_names_the_field_and_problem():
-    r = run_scenario("wrong-type")
-    message = next(s["text"] for s in r.steps if s["kind"] == "correction")
-    assert "experience_years: Input should be a valid integer" in message
+    corrections = [s["text"] for s in ask("wrong-type")["steps"][1:] if s["kind"] == "user"]
+    assert len(corrections) == 1 and "experience_years: Input should be a valid integer" in corrections[0]
 
 
-@pytest.mark.parametrize("schema", list(PLAYGROUND))
-def test_playground_starters(schema):
-    for starter in PLAYGROUND[schema]["starters"]:
-        r = check_answer(schema, starter["text"])
-        assert r.ok, starter["label"]
-        assert bool(r.failures) == (starter["label"] != "Valid answer"), starter["label"]
+def test_every_example_on_the_page_has_a_prepared_answer():
+    cfg = demo_config()
+    assert [s["id"] for s in cfg["schemas"]] == list(app.SCHEMAS)
+    for s in cfg["schemas"]:
+        assert s["examples"]
+        for example in s["examples"]:
+            assert "stopped" not in run_turn({"schema": s["id"], "message": example})
 
 
-@pytest.mark.parametrize("answer", ["", "   ", "null", "[]", "[" * 4000, '{"name": "\\ud800"}', "<think>hm"])
-def test_playground_survives_odd_answers(answer):
-    r = check_answer("PersonProfile", answer)
-    assert r.error or (r.ok and r.failures and r.steps[1]["failure"])
+def test_small_typing_differences_still_match():
+    r = run_turn({"schema": "PersonProfile", "message": "  maria lopez is a  nurse\n"})
+    assert r["ok"] and r["output"]["name"] == "Maria Lopez"
+
+
+@pytest.mark.parametrize("body", [
+    {"schema": "PersonProfile", "message": "Dana is a pilot"},
+    {"schema": "Nope", "message": "hi"},
+    {"schema": None, "message": None},
+    {},
+])
+def test_other_prompts_are_explained_not_faked(body):
+    r = run_turn(body)
+    assert not r["ok"] and "output" not in r and "only answer the prepared examples" in r["error"]
+
+
+def test_page_is_told_the_replies_are_mock():
+    cfg = demo_config()
+    assert "mock" in cfg["status_text"] and "mock" in cfg["hint"] and "Mock" in MODEL
+    page = app.PAGE_PATH.read_text()
+    assert "cfg.status_text" in page and "cfg?.hint" in page
+
+
+def test_local_app_does_not_use_the_demo_labels():
+    assert not {"status_text", "hint"} & set(app.app_config())
 
 
 def test_demo_is_offline_and_writes_no_files(monkeypatch, tmp_path):
@@ -81,65 +96,38 @@ def test_demo_is_offline_and_writes_no_files(monkeypatch, tmp_path):
     monkeypatch.setattr(socket.socket, "connect", blocked)
     monkeypatch.chdir(tmp_path)
     log_before = app.LOG_PATH.stat().st_mtime_ns if app.LOG_PATH.exists() else None
-    for scenario_id in SCENARIOS:
-        run_scenario(scenario_id)
+    for recording_id in BY_ID:
+        ask(recording_id)
     assert not list(tmp_path.iterdir())
     assert (app.LOG_PATH.stat().st_mtime_ns if app.LOG_PATH.exists() else None) == log_before
 
 
 def test_demo_does_not_need_the_openai_package():
     # demo/requirements.txt leaves it out, so importing it would break the hosted app.
-    code = "import sys; sys.modules['openai'] = None; import demo.replay as r; assert r.run_scenario('wrong-type').ok"
+    code = "import sys; sys.modules['openai'] = None; import demo.replay as r; assert r.replay(r.RECORDINGS[0])['ok']"
     subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True, timeout=60)
 
 
 # --- the page itself ---------------------------------------------------------
+APP = str(ROOT / "demo" / "streamlit_app.py")
+
+
 @pytest.fixture
-def page():
+def new_page():
     pytest.importorskip("streamlit", reason="pip install -r demo/requirements.txt")
     from streamlit.testing.v1 import AppTest
-    at = AppTest.from_file(str(ROOT / "demo" / "streamlit_app.py"), default_timeout=30).run()
-    assert not at.exception
-    return at
+    return AppTest.from_file(APP, default_timeout=30)
 
 
-def test_page_says_responses_are_mock_and_shows_a_fix(page):
-    assert "mock responses" in page.info[0].value
-    assert "Valid after 2 attempts, 1 issue fixed" in [s.value for s in page.success]
+def test_streamlit_page_runs(new_page):
+    assert not new_page.run().exception
 
 
-@pytest.mark.parametrize("scenario_id", EXPECTED)
-def test_page_renders_every_scenario(page, scenario_id):
-    page.selectbox(key="scenario").set_value(scenario_id).run()
-    assert not page.exception
-
-
-def test_page_without_corrections_shows_no_valid_output(page):
-    page.slider(key="max_retries").set_value(0).run()
-    assert not page.exception
-    assert any("No valid output" in e.value for e in page.error)
-
-
-def test_page_validates_an_edited_answer(page):
-    box = page.text_area(key="answer_PersonProfile_0")
-    box.set_value('{"name": "Dana", "experience_years": 5}')
-    page.button[0].click().run()
-    assert not page.exception
-    assert "Your answer matches the schema" in [s.value for s in page.success]
-    assert any('"Dana"' in c.value for c in page.code)
-
-
-def test_page_rejects_a_bad_answer_and_shows_the_fix(page):
-    page.text_area(key="answer_PersonProfile_0").set_value('{"name": "Dana", "experience_years": "five"}')
-    page.button[0].click().run()
-    assert not page.exception
-    assert any(m.value == "**Mock model's fix**" for m in page.markdown)
-    assert any("experience_years: Input should be a valid integer" in c.value for c in page.code)
-    assert "Your answer matches the schema" not in [s.value for s in page.success]
-
-
-@pytest.mark.parametrize("schema", list(PLAYGROUND))
-def test_page_renders_every_schema(page, schema):
-    page.selectbox(key="play_schema").set_value(schema)
-    page.selectbox(key="view_schema").set_value(schema).run()
-    assert not page.exception
+def test_served_page_is_the_local_page_plus_the_bridge(new_page):
+    import runpy
+    built = runpy.run_path(APP)["build_page"]()
+    bridge = (ROOT / "demo" / "bridge.js").read_text()
+    assert bridge in built and built.index(bridge) < built.index("loadConfig()")
+    local = app.PAGE_PATH.read_text()
+    head, rest = local.split("</head>", 1)
+    assert built.startswith(head) and built.endswith(rest)

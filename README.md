@@ -27,19 +27,28 @@ to the cloud. Based on Pydantic's article
 
 ## Hosted demo
 
-![Hosted demo: an answer is rejected, corrected and accepted](docs/screenshots/demo.png)
+![Hosted demo: the same page as the local app, answering with a mock model](docs/screenshots/demo.png)
 
-The demo in `demo/` runs on Streamlit Community Cloud, where there is no local
-model. It uses **mock responses** written in advance to show the mistakes models
-typically make. Everything after the model is the real Structura engine: JSON
-extraction, Pydantic validation, tool checks and correction messages. It needs
-no API key, paid service or secret, and it doesn't save what visitors type.
+The [live demo](https://pydantic-llm-playground.streamlit.app/) shows the same page as the
+local app. There is no model online, so it answers its example prompts with **mock
+responses** written in advance, including the mistakes models typically make.
+Everything after the model is the real Structura engine: JSON extraction, Pydantic
+validation, tool checks and correction messages. It needs no API key, paid service
+or secret, and it doesn't save what visitors type.
 
-| Tab | What it shows |
-|---|---|
-| **Watch it self-correct** | Six scenarios: a wrong type, a broken rule, a bad tool call, an answer that isn't JSON, a model that never gets it right, and a valid first try. Set **Corrections allowed** to 0 to see what happens without self-correction |
-| **Try your own answer** | Write the model's answer yourself and see which fields Pydantic rejects and what the model would be told |
-| **Schemas** | Each Pydantic model next to the JSON Schema made from it |
+| Output schema | Example prompt | What it shows |
+|---|---|---|
+| Person profile | Alex is a software engineer… | A number written as text, then corrected |
+| | Priya Nair has worked… | An answer that isn't JSON, then one that is cut off |
+| | Sam has been a chef… | A model that never gets it right: a clear error, no bad data |
+| | Maria Lopez is a nurse. | Valid on the first try, with missing facts left empty |
+| Python packages | Who wrote pydantic and fastapi? | A bad tool argument, then a name that breaks a rule |
+| | Tell me about flask… | Three tool calls, valid on the first try |
+| Search query | papers about protein folding… | Dates the wrong way round |
+| | climate change articles… | A date that doesn't exist |
+
+Open **Checks** after each one to see the raw answers, the errors and the
+correction message. Any other prompt gets a note that the demo has no live model.
 
 Run the demo on your own computer:
 
@@ -173,7 +182,8 @@ schemas/
   models.py         PersonProfile, plus Packages / SearchQuery from the article (+ validators)
   run_example.py    Example run from Python code, with a lookup_package tool
 demo/
-  streamlit_app.py  The hosted demo page
+  streamlit_app.py  Shows web/index.html inside Streamlit
+  bridge.js         Connects the page to Python in place of the local web server
   replay.py         Runs the engine on mock responses
   recordings.json   The mock responses
   requirements.txt  What the hosted demo installs
@@ -272,7 +282,7 @@ Streamlit installs `demo/requirements.txt` because it sits next to the main file
 Later pushes to `main` update the app by themselves. An app without visitors goes
 to sleep, and the next visitor can wake it with one click.
 
-To add a scenario, add an entry to `demo/recordings.json` and its expected result
+To add an example, add an entry to `demo/recordings.json` and its expected result
 to `EXPECTED` in `tests/test_demo.py`.
 
 ## Running the tests

@@ -241,7 +241,7 @@ const currentSchema = () => state.cfg?.schemas.find((s) => s.id === $("schemaSel
 function updateStatus() {
   const id = $("modelSel").value, dot = $("dot"), ok = state.cfg.ollama_running;
   dot.className = "dot" + (ok ? " on" : "");
-  $("statusText").textContent = ok ? "Local model · Ollama" : "Ollama isn't running · open the Ollama app, then reload";
+  $("statusText").textContent = state.cfg.status_text || (ok ? "Local model · Ollama" : "Ollama isn't running · open the Ollama app, then reload");
   localStorage.setItem("structura-model", id);
 }
 $("modelSel").onchange = updateStatus;
@@ -282,7 +282,7 @@ const modelLabel = (id) => state.cfg?.models.find((m) => m.id === id)?.label || 
 function renderMsgs() {
   const box = $("msgs");
   const sch = currentSchema();
-  $("hint").textContent = sch ? `Output is validated against the ${sch.label} schema (${sch.id}).` : "";
+  $("hint").textContent = state.cfg?.hint || (sch ? `Output is validated against the ${sch.label} schema (${sch.id}).` : "");
   if (!state.turns.length) {
     const ex = sch?.examples || [];
     box.innerHTML = `<div class="empty"><div style="color:var(--accent)">${ICON_BOT.replace('class="i"', 'class="i" style="width:34px;height:34px"')}</div>
