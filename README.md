@@ -13,7 +13,7 @@ to the cloud. Based on Pydantic's article
 **Live demo:** [pydantic-llm-playground.streamlit.app](https://pydantic-llm-playground.streamlit.app/)
 shows the same page with prepared examples and a mock model, so there is nothing to install.
 
-[![Structura's live demo: conversation on the left, validated output on the right](docs/screenshots/demo.png)](https://pydantic-llm-playground.streamlit.app/)
+[![Structura's live demo: conversation on the left, validated output on the right](docs/screenshots/live-demo.png)](https://pydantic-llm-playground.streamlit.app/)
 
 ## Features
 
