@@ -6,13 +6,14 @@ Structura makes a local language model, run with [Ollama](https://ollama.com),
 return data that **always** matches a Pydantic model. The Pydantic model *is*
 the prompt, and Pydantic validation checks everything that comes back. When an
 answer is wrong, Structura tells the model exactly what failed and asks again.
-Everything runs on your own computer: no API keys, no accounts, nothing sent
+The app runs on your own computer: no API keys, no accounts, nothing sent
 to the cloud. Based on Pydantic's article
 [How to Use Pydantic for LLMs](https://pydantic.dev/articles/llm-intro).
 
 **Live demo:** [pydantic-llm-playground.streamlit.app](https://pydantic-llm-playground.streamlit.app/)
+shows the same page with prepared examples and a mock model, so there is nothing to install.
 
-![Structura: conversation on the left, validated output on the right](docs/screenshots/formatted.png)
+[![Structura's live demo: conversation on the left, validated output on the right](docs/screenshots/demo.png)](https://pydantic-llm-playground.streamlit.app/)
 
 ## Features
 
@@ -23,11 +24,10 @@ to the cloud. Based on Pydantic's article
 | **Retry on errors** | Bad JSON, schema/validator failures and cut-off answers are re-asked with the exact Pydantic errors |
 | **Failure log** | Every failure is written as one JSON line to `validation_failures.jsonl` |
 | **Web app** | Type text, see the output as a card, raw JSON, a step-by-step validation trace and the schema |
+| **Live demo** | The same page online, with prepared examples answered by a mock model |
 | **Local and private** | Uses the Ollama models you've downloaded, such as `qwen3:1.7b` or `qwen3:4b` |
 
 ## Hosted demo
-
-![Hosted demo: the same page as the local app, answering with a mock model](docs/screenshots/demo.png)
 
 The [live demo](https://pydantic-llm-playground.streamlit.app/) shows the same page as the
 local app. There is no model online, so it answers its example prompts with **mock
@@ -81,6 +81,9 @@ to try it. Press **Ctrl+C** in the Terminal to stop.
 
 ## Screenshots
 
+These show the local app. The live demo has the same page and tabs, with "Mock model"
+in the Model menu.
+
 ### Start page
 Pick an output schema and one of your Ollama models, then type text or click an example.
 
@@ -119,6 +122,9 @@ are caught and sent back to the model as errors, and every tool call shows up in
 | ![Packages output](docs/screenshots/packages.png) | ![Tool call checks](docs/screenshots/tool-checks.png) |
 
 ## Using the app
+
+This describes the local app. The [hosted demo](#hosted-demo) works the same way, but
+answers only its prepared examples.
 
 * **Conversation** (left): paste or type text, or click an example. Each answer
   says whether it was valid on the first try or how many issues the agent fixed.
@@ -164,6 +170,7 @@ Nothing is saved, apart from validation failures in `validation_failures.jsonl`.
    },
    ```
 3. Restart `python3 app.py`. It appears in the Output schema menu.
+4. The hosted demo lists it too, so [add at least one example](#deploy-the-demo) for it there.
 
 ## Project layout
 
@@ -294,5 +301,6 @@ pytest -q tests
 
 GitHub Actions runs the same tests on every pull request and every push to `main`.
 
-The tests run offline with a scripted pretend model (`tests/demo_model.py`),
-so Ollama doesn't need to be running.
+The tests run offline, so Ollama doesn't need to be running. The local app is tested
+with a scripted pretend model (`tests/demo_model.py`) and the hosted demo with its
+own mock responses (`demo/recordings.json`).
